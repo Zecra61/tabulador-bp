@@ -1,0 +1,28 @@
+# Entorno de Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Datos reales (nombres de personas): nunca a git
+# - torneos/: cada torneo con su torneo.json, copias/, exportes/ e ilegibles/
+# - participantes/: los conjuntos reales; solo se suben la plantilla y el ejemplo
+torneos/
+participantes/*
+!participantes/_plantilla/
+!participantes/ejemplo/
+# Por si se guardan o descargan fuera de torneos/
+torneo.json
+copias/
+exportes/
+ilegibles/
+*.xlsx
+
+# Generado
+registro/
+tests/salida-simulacion/
+*.tmp
+
+# Versión portátil construida (construir-portatil.bat)
+dist/

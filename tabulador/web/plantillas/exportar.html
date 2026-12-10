@@ -1,0 +1,19 @@
+{% extends "base_torneo.html" %}
+{% from "_macros.html" import boton_post %}
+{% set seccion = 'exportar' %}
+{% block titulo %}Exportar · {{ torneo.datos.nombre }}{% endblock %}
+{% block contenido %}
+<div class="titulo-pagina"><h1>Exportar a Excel</h1></div>
+<section class="tarjeta">
+  <p>Un libro de Excel con todo el torneo: equipos, oradores, jueces, actuaciones, draws, clasificaciones, valoraciones y motivos. Se puede exportar en cualquier momento.</p>
+  {{ boton_post(url_for('torneo.exportar_enviar', tid=tid), 'Exportar a Excel', 'boton-principal') }}
+</section>
+
+{% if fichero %}
+  <section class="tarjeta">
+    <h2>Último Excel exportado</h2>
+    <p>Guardado en <span class="mono">{{ ruta }}</span></p>
+    <a class="boton" href="{{ url_for('torneo.descargar', tid=tid, fichero=fichero) }}">Descargar {{ fichero }}</a>
+  </section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base_torneo.html" %}
+{% from "_macros.html" import boton_post %}
+{% set seccion = 'jueces' %}
+{% block titulo %}Jueces · {{ torneo.datos.nombre }}{% endblock %}
+{% block contenido %}
+<div class="titulo-pagina"><h1>Jueces</h1></div>
+
+<div class="columnas">
+  <section class="tarjeta">
+    <h2>Notas efectivas</h2>
+    <p class="suave pequeno">Media de la nota inicial y las valoraciones; entre paréntesis, cuántos datos hay.</p>
+    {% if torneo.jueces %}
+      <table class="tabla">
+        <thead><tr><th>Juez</th><th class="num">Nota inicial</th><th class="num">Nota efectiva</th><th>Estado</th></tr></thead>
+        <tbody>
+          {% for j in torneo.jueces %}
+            <tr class="{{ 'inactiva' if not j.activo }}">
+              <td>{{ j.nombre }}</td>
+              <td class="num">{{ j.nota_inicial | nota if j.nota_inicial is not none else '—' }}</td>
+              <td class="num">{{ notas[j.id] | nota_juez if j.id in notas else '—' }}</td>
+              <td>{% if j.activo %}<span class="etiqueta etiqueta-ok">Activo</span>{% else %}<span class="etiqueta">Retirado</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="suave">Aún no hay jueces. Añádelos en <a href="{{ url_for('participantes.ver', tid=tid) }}#jueces">Participantes</a>.</p>
+    {% endif %}
+  </section>
+
+  <section class="tarjeta">
+    <h2>Registrar una valoración</h2>
+    {% if torneo.jueces %}
+      <form method="post" action="{{ url_for('participantes.anadir_valoracion', tid=tid) }}">
+        <div class="campos-fila">
+          <div class="campo">
+            <label for="v-ronda">Ronda</label>
+            <select id="v-ronda" name="ronda">
+              {% for r in torneo.rondas %}<option value="{{ r.clave }}">{{ r.etiqueta }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="campo">
+            <label for="v-juez">Juez</label>
+            <select id="v-juez" name="juez">
+              {% for j in torneo.jueces %}<option value="{{ j.id }}">{{ j.nombre }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="campo">
+            <label for="v-nota">Nota (0–10)</label>
+            <input type="text" id="v-nota" name="nota" inputmode="decimal" class="numero-corto" placeholder="8,5" required>
+          </div>
+        </div>
+        <div class="campo" style="margin-top: 0.6rem">
+          <label for="v-origen">Origen (opcional: «Equipo 3», «organización»…)</label>
+          <input type="text" id="v-origen" name="origen">
+        </div>
+        <button type="submit" class="boton-principal">Registrar valoración</button>
+      </form>
+    {% else %}
+      <p class="suave">Necesitas jueces para registrar valoraciones.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="tarjeta">
+  <h2>Valoraciones ({{ torneo.valoraciones | length }})</h2>
+  {% if torneo.valoraciones %}
+    <div class="tabla-envoltorio">
+      <table class="tabla">
+        <thead><tr><th>Ronda</th><th>Juez</th><th class="num">Nota</th><th>Origen</th><th>Registrada</th><th></th></tr></thead>
+        <tbody>
+          {% for v in torneo.valoraciones | reverse %}
+            <tr>
+              <td>{% for r in torneo.rondas if r.clave == v.ronda %}{{ r.etiqueta }}{% else %}{{ v.ronda }}{% endfor %}</td>
+              <td>{{ torneo.nombre(v.juez) }}</td>
+              <td class="num">{{ v.nota | nota }}</td>
+              <td>{{ v.origen }}</td>
+              <td class="suave">{{ v.registrada | fecha_hora }}</td>
+              <td>{{ boton_post(url_for('participantes.borrar_valoracion', tid=tid, vid=v.id), 'Borrar', 'boton-mini boton-peligro', '¿Borrar esta valoración?') }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="suave">No hay valoraciones. No tenerlas nunca impide generar un draw.</p>
+  {% endif %}
+</section>
+{% endblock %}

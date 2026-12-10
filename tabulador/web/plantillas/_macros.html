@@ -1,0 +1,156 @@
+{# Piezas reutilizables de las plantillas. #}
+
+{# Mensajes flash: categorías ok, error, aviso. #}
+{% macro mensajes() %}
+  {% with lista = get_flashed_messages(with_categories=true) %}
+    {% for categoria, texto in lista %}
+      <div class="mensaje mensaje-{{ categoria if categoria in ('ok', 'error', 'aviso') else 'info' }}" role="status">{{ texto }}</div>
+    {% endfor %}
+  {% endwith %}
+{% endmacro %}
+
+{# Un botón que envía un POST. `campos`: dict de campos ocultos. #}
+{% macro boton_post(accion, texto, clase='', confirmar='', campos={}) %}
+  <form method="post" action="{{ accion }}" class="en-linea"{% if confirmar %} data-confirmar="{{ confirmar }}"{% endif %}>
+    {% for nombre, valor in campos.items() %}<input type="hidden" name="{{ nombre }}" value="{{ valor }}">{% endfor %}
+    <button type="submit" class="{{ clase }}">{{ texto }}</button>
+  </form>
+{% endmacro %}
+
+{# Lista de mensajes con título, en un recuadro de la categoría dada. #}
+{% macro recuadro(categoria, titulo, elementos) %}
+  {% if elementos %}
+    <div class="mensaje mensaje-{{ categoria }}">
+      <strong>{{ titulo }}</strong>
+      <ul>{% for e in elementos %}<li>{{ e }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{# Formulario corto para corregir un nombre (§3.2). #}
+{% macro renombrar(tid, entidad_id, nombre_actual) %}
+  <form method="post" action="{{ url_for('participantes.renombrar', tid=tid) }}" class="en-linea">
+    <input type="hidden" name="id" value="{{ entidad_id }}">
+    <input type="text" name="nombre" value="{{ nombre_actual }}" aria-label="Nuevo nombre" required>
+    <button type="submit" class="boton-mini">Corregir nombre</button>
+  </form>
+{% endmacro %}
+
+{# Campos del torneo (§2), comunes a «Nuevo torneo» y Resumen → Ajustes.
+   `v` tiene organizador, nombre, fecha, rondas_clasificatorias, salas y horarios. #}
+{% macro campos_torneo(v, config) %}
+  <div class="columnas">
+    <div>
+      <div class="campo">
+        <label for="organizador">Organizador</label>
+        <input type="text" id="organizador" name="organizador" value="{{ v.organizador }}" required>
+      </div>
+      <div class="campo">
+        <label for="nombre">Nombre del torneo</label>
+        <input type="text" id="nombre" name="nombre" value="{{ v.nombre }}" required>
+      </div>
+      <div class="campos-fila">
+        <div class="campo">
+          <label for="fecha">Fecha</label>
+          <input type="date" id="fecha" name="fecha" value="{{ v.fecha }}" required>
+        </div>
+        <div class="campo">
+          <label for="rondas_clasificatorias">Rondas clasificatorias</label>
+          <input type="number" id="rondas_clasificatorias" name="rondas_clasificatorias" class="numero-corto"
+                 value="{{ v.rondas_clasificatorias }}" min="1" required data-horarios="horarios-rondas">
+        </div>
+      </div>
+      <div class="campo" style="margin-top: 0.8rem">
+        <label for="salas">Salas (una por línea; vacío = Sala 1, Sala 2…)</label>
+        <textarea id="salas" name="salas" rows="4">{{ v.salas | join('\n') }}</textarea>
+      </div>
+    </div>
+    <div>
+      <fieldset>
+        <legend>Horario por ronda (opcional, sale en la proyección)</legend>
+        <div id="horarios-rondas">
+          {% for r in range(1, (v.rondas_clasificatorias or 0) + 1) %}
+            <div class="campo">
+              <label for="horario_{{ r }}">Ronda {{ r }}</label>
+              <input type="text" id="horario_{{ r }}" name="horario_{{ r }}" value="{{ v.horarios.get(r|string, '') }}" placeholder="p. ej. 14:00–16:00">
+            </div>
+          {% endfor %}
+        </div>
+        <div class="campo">
+          <label for="horario_F">Final</label>
+          <input type="text" id="horario_F" name="horario_F" value="{{ v.horarios.get('F', '') }}" placeholder="p. ej. 18:00–20:00">
+        </div>
+      </fieldset>
+    </div>
+    <div>
+      <fieldset>
+        <legend>Puntuación</legend>
+        <div class="campos-fila">
+          {% for i in range(1, 5) %}
+            <div class="campo">
+              <label for="puntos_{{ i }}">Puntos {{ i }}.º</label>
+              <input type="number" id="puntos_{{ i }}" name="puntos_{{ i }}" class="numero-corto" value="{{ config.puntos_por_puesto[i - 1] }}" required>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="campos-fila" style="margin-top: 0.6rem">
+          <div class="campo">
+            <label for="orador_min">Orador mínimo</label>
+            <input type="number" id="orador_min" name="orador_min" class="numero-corto" value="{{ config.orador_min }}" required>
+          </div>
+          <div class="campo">
+            <label for="orador_max">Orador máximo</label>
+            <input type="number" id="orador_max" name="orador_max" class="numero-corto" value="{{ config.orador_max }}" required>
+          </div>
+          <div class="campo">
+            <label for="puntos_ausencia">Puntos por ausencia</label>
+            <input type="number" id="puntos_ausencia" name="puntos_ausencia" class="numero-corto" value="{{ config.puntos_ausencia }}" required>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Draw y premios</legend>
+        <label class="casilla">
+          <input type="checkbox" name="evitar_repeticiones" value="1" {% if config.evitar_repeticiones %}checked{% endif %}>
+          Evitar repeticiones de emparejamientos
+        </label>
+        <label class="casilla">
+          <input type="checkbox" name="equilibrar_posiciones" value="1" {% if config.equilibrar_posiciones %}checked{% endif %}>
+          Equilibrar posiciones (que cada equipo vaya pasando por AG, AO, BG y BO)
+        </label>
+        <div class="campo">
+          <label for="premios_orador">Nº de premios de orador</label>
+          <input type="number" id="premios_orador" name="premios_orador" class="numero-corto" value="{{ config.premios_orador }}" min="0" required>
+        </div>
+        <div class="campo">
+          <label for="max_iron">Máximo de rondas en iron (si lo supera, no va a la final)</label>
+          <input type="number" id="max_iron" name="max_iron" class="numero-corto" value="{{ config.max_iron }}" min="0" required>
+        </div>
+      </fieldset>
+    </div>
+  </div>
+{% endmacro %}
+
+{# Vista previa de participantes (§3.1): filas que se importarán y problemas. #}
+{% macro vista_previa(vista, tipo) %}
+  {% if vista.problemas %}
+    <div class="mensaje mensaje-aviso">
+      <strong>Problemas detectados (estas filas no se importarán):</strong>
+      <ul>{% for p in vista.problemas %}<li>{{ p }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+  <p><strong>{{ vista.filas | length }}</strong> {{ tipo }} listos para importar.</p>
+  {% if vista.filas %}
+    <div class="tabla-envoltorio">
+      <table class="tabla">
+        {% if tipo == 'equipos' %}
+          <thead><tr><th>Equipo</th><th>Orador 1</th><th>Orador 2</th></tr></thead>
+          <tbody>{% for f in vista.filas %}<tr><td>{{ f.nombre }}</td><td>{{ f.orador_1 }}</td><td>{{ f.orador_2 }}</td></tr>{% endfor %}</tbody>
+        {% else %}
+          <thead><tr><th>Juez</th><th class="num">Nota inicial</th></tr></thead>
+          <tbody>{% for f in vista.filas %}<tr><td>{{ f.nombre }}</td><td class="num">{{ f.nota_inicial | nota if f.nota_inicial is not none else '—' }}</td></tr>{% endfor %}</tbody>
+        {% endif %}
+      </table>
+    </div>
+  {% endif %}
+{% endmacro %}

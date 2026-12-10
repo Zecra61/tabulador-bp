@@ -1,0 +1,74 @@
+/* Proyección del draw (§9): claro, alto contraste, letra grande y todas las
+   salas en una pantalla hasta 10 salas. js/proyeccion.js ajusta la letra
+   (variable --letra) para que quepa sin scroll; con más salas, hay scroll. */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--proy-fondo);
+  color: var(--proy-texto);
+  font-family: var(--fuente);
+}
+
+body { --letra: 2.2vh; font-size: var(--letra); }
+
+.proy-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+  background: var(--proy-cabecera-fondo);
+  color: var(--proy-cabecera-texto);
+  padding: 0.6em 1.2em;
+}
+.proy-cabecera img { height: 3em; width: auto; }
+.proy-titulos { flex: 1; }
+.proy-organizador { font-size: 0.9em; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.9; }
+.proy-torneo { font-size: 1.5em; font-weight: 700; }
+.proy-ronda { text-align: right; }
+.proy-ronda .etiqueta-ronda { font-size: 1.9em; font-weight: 700; }
+.proy-ronda .horario { font-size: 1.1em; }
+
+/* Centrada y con el mismo margen a ambos lados (3vw). js/proyeccion.js
+   (ANCHO_TABLA) baja la letra hasta que la tabla cabe en este ancho: así la
+   columna de jueces nunca llega al borde de la pantalla. */
+.proy-tabla {
+  width: 94vw;
+  margin: 0.8em auto;
+  border-collapse: collapse;
+  font-size: 1.25em;
+}
+.proy-tabla th, .proy-tabla td {
+  border: 2px solid var(--proy-borde);
+  padding: 0.35em 0.55em;
+  text-align: left;
+  vertical-align: middle;
+}
+.proy-tabla th { background: var(--proy-cabecera-fondo); color: var(--proy-cabecera-texto); }
+.proy-tabla tbody tr:nth-child(even) td { background: var(--proy-cebra); }
+.proy-tabla .sala { font-weight: 700; white-space: nowrap; }
+.proy-tabla .swing { color: var(--proy-swing); font-style: italic; font-weight: normal; }
+.proy-tabla .presidente { font-weight: 700; color: var(--proy-presidente); }
+/* Un nombre (equipo o juez) nunca se parte por dentro: «Equipo 7» en una línea.
+   Entre jueces sí puede saltar de línea. Si no cabe a lo ancho, el JS baja la letra. */
+.proy-tabla td span { white-space: nowrap; }
+.proy-tabla .sin-juez { color: var(--proy-swing); }
+
+.proy-boton {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  font: 600 1rem var(--fuente);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radio);
+  border: 2px solid var(--proy-cabecera-fondo);
+  background: var(--proy-fondo);
+  color: var(--proy-cabecera-fondo);
+  cursor: pointer;
+}
+
+/* En pantalla completa el botón no sale en la captura. */
+html:fullscreen .proy-boton,
+body.en-pantalla-completa .proy-boton { display: none; }
+
+@media print { .proy-boton { display: none; } }

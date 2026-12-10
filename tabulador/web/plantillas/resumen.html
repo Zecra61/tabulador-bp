@@ -1,0 +1,53 @@
+{% extends "base_torneo.html" %}
+{% from "_macros.html" import campos_torneo %}
+{% set seccion = 'resumen' %}
+{% block titulo %}Resumen · {{ torneo.datos.nombre }}{% endblock %}
+{% block contenido %}
+<div class="titulo-pagina">
+  <h1>Resumen</h1>
+</div>
+
+<div class="columnas">
+  <section class="tarjeta">
+    <h2>Rondas</h2>
+    <table class="tabla">
+      <thead><tr><th>Ronda</th><th>Horario</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for r in torneo.rondas %}
+          <tr>
+            <td><strong>{{ r.etiqueta }}</strong></td>
+            <td>{{ torneo.datos.horarios.get(r.clave, '') }}</td>
+            <td><span class="estado estado-{{ r.estado.value }}">{{ r.estado | estado }}</span></td>
+            <td><a href="{{ url_for('ronda.ver', tid=tid, clave=r.clave) }}">Abrir</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Final</h2>
+    {% if ganador %}
+      <p class="mensaje mensaje-ok">Ganador: <strong>{{ torneo.nombre(ganador) }}</strong></p>
+    {% endif %}
+    {% if finalistas %}
+      <p>Finalistas:</p>
+      <ol>{% for e in finalistas %}<li>{{ torneo.nombre(e) }}</li>{% endfor %}</ol>
+    {% else %}
+      <p class="suave">Los finalistas se conocerán al cerrar todas las rondas clasificatorias.</p>
+    {% endif %}
+    <p class="suave pequeno">
+      {{ torneo.equipos_reales() | length }} equipos activos · {{ torneo.jueces | selectattr('activo') | list | length }} jueces activos
+    </p>
+  </section>
+</div>
+
+<details class="tarjeta" id="ajustes">
+  <summary>Ajustes del torneo (pulsa para abrir: nombre, rondas, horarios, salas, puntuación…)</summary>
+  <form method="post" action="{{ url_for('torneo.ajustes', tid=tid) }}" style="margin-top: 1rem">
+    {{ campos_torneo(torneo.datos, torneo.config) }}
+    <p class="suave pequeno">Con resultados ya guardados no se pueden cambiar los puntos por puesto, el rango de orador ni los puntos de ausencia. Con la final ya generada no se pueden añadir rondas.</p>
+    <button type="submit" class="boton-principal">Guardar ajustes</button>
+  </form>
+</details>
+{% endblock %}

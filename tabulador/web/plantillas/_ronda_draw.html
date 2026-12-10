@@ -1,0 +1,128 @@
+{# Tabla del draw (§4.10). En borrador: intercambio por clic, jueces y salas editables. #}
+{% from "_macros.html" import boton_post %}
+<section class="tarjeta" id="draw">
+  <div class="titulo-pagina" style="margin-bottom: 0.5rem">
+    <h2 style="margin: 0">Draw</h2>
+    {% if repeticiones is not none %}
+      <span class="etiqueta {{ 'etiqueta-aviso' if repeticiones else 'etiqueta-ok' }}">Repeticiones de emparejamientos: {{ repeticiones }}</span>
+    {% endif %}
+    {% if posiciones_repetidas is not none and ronda.es_clasificatoria %}
+      <span class="etiqueta {{ 'etiqueta-aviso' if posiciones_repetidas else 'etiqueta-ok' }}">Posiciones repetidas: {{ posiciones_repetidas | length }}</span>
+    {% endif %}
+  </div>
+  {% if repeticiones %}
+    <p class="suave pequeno" style="margin-top: 0">
+      Una repetición es un par de equipos que ya compartió sala en una ronda anterior (da igual la posición):
+      {% for a, b, nombre_sala_rep in pares_repetidos %}{{ torneo.nombre(a) }} y {{ torneo.nombre(b) }} ({{ nombre_sala_rep }}){{ '; ' if not loop.last else '.' }}{% endfor %}
+      Solo se evitan cambiando equipos con los mismos puntos entre salas contiguas.
+    </p>
+  {% endif %}
+  {% if posiciones_repetidas %}
+    <p class="suave pequeno" style="margin-top: 0">
+      Equipos en una posición que ya hicieron en una ronda anterior:
+      {% for eid_rep, pos_rep, veces_rep, nombre_sala_rep in posiciones_repetidas %}{{ torneo.nombre(eid_rep) }} ({{ pos_rep }} por {{ veces_rep + 1 }}.ª vez, {{ nombre_sala_rep }}){{ '; ' if not loop.last else '.' }}{% endfor %}
+      {% if torneo.config.equilibrar_posiciones %}Al generar el draw se eligió, dentro de cada sala, el reparto que menos repetía (un cambio a mano puede alterarlo); por esto nunca se cambia a un equipo de sala.{% else %}El ajuste «Equilibrar posiciones» está desactivado: las posiciones van al azar.{% endif %}
+    </p>
+  {% endif %}
+  {% if borrador %}
+    <p class="suave pequeno" style="margin-top: 0">Para intercambiar dos equipos (o dos jueces) haz clic en uno y después en el otro. Esc cancela la selección.</p>
+  {% endif %}
+  <div class="tabla-envoltorio">
+    <table class="tabla draw">
+      <thead>
+        <tr><th>Sala</th>{% for p in posiciones %}<th>{{ p }}</th>{% endfor %}<th>Jueces</th>{% if borrador %}<th></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for sala in ronda.salas %}
+          <tr id="sala-{{ sala.id }}">
+            <td class="celda-sala">
+              {% if borrador %}
+                <form method="post" action="{{ url_for('ronda.nombre_sala', tid=tid, clave=ronda.clave) }}" class="en-linea">
+                  <input type="hidden" name="sala" value="{{ sala.id }}">
+                  <select name="nombre" data-autoenviar aria-label="Nombre de la sala">
+                    {% if sala.nombre not in torneo.datos.salas %}<option selected>{{ sala.nombre }}</option>{% endif %}
+                    {% for n in torneo.datos.salas %}<option {% if n == sala.nombre %}selected{% endif %}>{{ n }}</option>{% endfor %}
+                  </select>
+                  <noscript><button type="submit" class="boton-mini">Cambiar</button></noscript>
+                </form>
+              {% else %}
+                {{ sala.nombre }}
+              {% endif %}
+            </td>
+            {% for p in posiciones %}
+              {% set eid = sala.posiciones.get(p) %}
+              <td>
+                {% if eid %}
+                  {% set equipo = torneo.equipo(eid) %}
+                  {% if borrador %}
+                    <button type="button" class="ficha{{ ' swing' if equipo.swing }}" data-intercambio="equipos" data-id="{{ eid }}">{{ equipo.nombre }}</button>
+                  {% else %}
+                    <span class="{{ 'swing' if equipo.swing }}">{{ equipo.nombre }}</span>
+                  {% endif %}
+                {% endif %}
+              </td>
+            {% endfor %}
+            <td>
+              {% if not sala.jueces.todos() %}<span class="sin-juez">Sin juez</span>{% endif %}
+              {% for jid in sala.jueces.todos() %}
+                {% set es_presidente = jid == sala.jueces.presidente %}
+                <div class="juez-linea">
+                  {% if borrador %}
+                    <button type="button" class="ficha{{ ' presidente' if es_presidente }}" data-intercambio="jueces" data-id="{{ jid }}">{% if es_presidente %}<span class="marca-presidente" title="Presidente">★</span>{% endif %}{{ torneo.nombre(jid) }}</button>
+                    {% if not es_presidente %}
+                      {{ boton_post(url_for('ronda.presidente', tid=tid, clave=ronda.clave), 'Presidir', 'boton-mini', '', {'sala': sala.id, 'juez': jid}) }}
+                    {% endif %}
+                    {{ boton_post(url_for('ronda.quitar_juez', tid=tid, clave=ronda.clave), 'Quitar', 'boton-mini boton-peligro', '', {'juez': jid}) }}
+                  {% else %}
+                    <span class="{{ 'presidente' if es_presidente }}">{% if es_presidente %}<span class="marca-presidente" title="Presidente">★</span>{% endif %}{{ torneo.nombre(jid) }}</span>
+                  {% endif %}
+                </div>
+              {% endfor %}
+              {% if borrador and libres %}
+                <form method="post" action="{{ url_for('ronda.anadir_juez', tid=tid, clave=ronda.clave) }}" class="en-linea">
+                  <input type="hidden" name="sala" value="{{ sala.id }}">
+                  <select name="juez" aria-label="Juez libre">
+                    {% for jid in libres %}<option value="{{ jid }}">{{ torneo.nombre(jid) }}</option>{% endfor %}
+                  </select>
+                  <button type="submit" class="boton-mini">Añadir</button>
+                </form>
+              {% endif %}
+            </td>
+            {% if borrador %}
+              <td>{{ boton_post(url_for('ronda.resortear', tid=tid, clave=ronda.clave), 'Resortear posiciones', 'boton-mini', '', {'sala': sala.id}) }}</td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="suave pequeno">★ = presidente; el resto son panelistas. Los swings van en cursiva.</p>
+
+  {% if borrador %}
+    {# Formularios ocultos que rellena app.js al hacer el segundo clic. #}
+    <form id="form-intercambio-equipos" method="post" action="{{ url_for('ronda.intercambiar_equipos', tid=tid, clave=ronda.clave) }}" hidden>
+      <input type="hidden" name="a"><input type="hidden" name="b">
+    </form>
+    <form id="form-intercambio-jueces" method="post" action="{{ url_for('ronda.intercambiar_jueces', tid=tid, clave=ronda.clave) }}" hidden>
+      <input type="hidden" name="a"><input type="hidden" name="b">
+    </form>
+
+    <form method="post" action="{{ url_for('ronda.mover_juez', tid=tid, clave=ronda.clave) }}" class="campos-fila">
+      <div class="campo">
+        <label for="mover-juez">Mover juez</label>
+        <select id="mover-juez" name="juez">
+          {% for sala in ronda.salas %}{% for jid in sala.jueces.todos() %}
+            <option value="{{ jid }}">{{ torneo.nombre(jid) }} ({{ sala.nombre }})</option>
+          {% endfor %}{% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="mover-sala">a la sala</label>
+        <select id="mover-sala" name="sala">
+          {% for sala in ronda.salas %}<option value="{{ sala.id }}">{{ sala.nombre }}</option>{% endfor %}
+        </select>
+      </div>
+      <button type="submit">Mover juez</button>
+    </form>
+  {% endif %}
+</section>

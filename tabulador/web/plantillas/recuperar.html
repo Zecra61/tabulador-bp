@@ -1,0 +1,44 @@
+{% extends "base_simple.html" %}
+{% from "_macros.html" import boton_post %}
+{% block titulo %}Recuperar torneo{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <h1>No se puede abrir este torneo</h1>
+  <p>El fichero <span class="mono">torneo.json</span> de <strong>{{ tid }}</strong> no se puede leer.</p>
+  {% if error %}<p class="suave">Detalle: {{ error }}</p>{% endif %}
+
+  {% if copia %}
+    <div class="mensaje mensaje-info">
+      La copia válida más reciente es <strong>{{ copia.descripcion }}</strong>, del {{ copia.momento | fecha_hora }}.
+      El fichero dañado no se borra: se aparta a la carpeta <span class="mono">ilegibles/</span>.
+    </div>
+    <div class="acciones">
+      {{ boton_post(url_for('torneo.recuperar_enviar', tid=tid), 'Abrir la copia válida más reciente', 'boton-principal') }}
+      <a class="boton" href="{{ url_for('inicio.portada') }}">Volver al inicio</a>
+    </div>
+  {% else %}
+    <div class="mensaje mensaje-error">No hay ninguna copia válida de este torneo.</div>
+    <a class="boton" href="{{ url_for('inicio.portada') }}">Volver al inicio</a>
+  {% endif %}
+</section>
+
+{% if copias %}
+  <details class="tarjeta">
+    <summary>Restaurar otra copia ({{ copias | length }})</summary>
+    <div class="tabla-envoltorio" style="margin-top: 0.75rem">
+      <table class="tabla">
+        <thead><tr><th>Fecha y hora</th><th>Descripción</th><th></th></tr></thead>
+        <tbody>
+          {% for c in copias %}
+            <tr>
+              <td>{{ c.momento | fecha_hora }}</td>
+              <td>{{ c.descripcion }}</td>
+              <td>{{ boton_post(url_for('torneo.recuperar_copia', tid=tid), 'Restaurar', 'boton-mini', '¿Restaurar esta copia?', {'nombre': c.nombre}) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+{% endif %}
+{% endblock %}

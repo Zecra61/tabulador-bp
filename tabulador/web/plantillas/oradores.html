@@ -1,0 +1,29 @@
+{% extends "base_torneo.html" %}
+{% set seccion = 'oradores' %}
+{% block titulo %}Oradores · {{ torneo.datos.nombre }}{% endblock %}
+{% block contenido %}
+<div class="titulo-pagina"><h1>Clasificación de oradores</h1></div>
+<p class="suave">Media de las rondas clasificatorias cerradas (las ausencias cuentan con {{ torneo.config.puntos_ausencia }}; en un iron, el mejor de los dos discursos). Premiados: puesto ≤ {{ torneo.config.premios_orador }}, empates incluidos. Los oradores de los swings no clasifican; sus puntos salen en la exportación a Excel.</p>
+
+{% if filas %}
+  <div class="tabla-envoltorio">
+    <table class="tabla">
+      <thead><tr><th class="num">Puesto</th><th>Orador</th><th>Equipo</th><th class="num">Media</th><th class="num">Rondas</th><th></th></tr></thead>
+      <tbody>
+        {% for f in filas %}
+          <tr class="{{ 'destacada' if f.premiado }}">
+            <td class="num">{{ f.puesto }}</td>
+            <td>{{ torneo.nombre(f.orador) }}{% if not torneo.orador(f.orador).activo %} <span class="suave pequeno">(sustituido)</span>{% endif %}</td>
+            <td>{{ torneo.nombre(f.equipo) }}</td>
+            <td class="num">{{ f.media | numero }}</td>
+            <td class="num">{{ f.rondas }}</td>
+            <td>{% if f.premiado %}<span class="etiqueta etiqueta-ok">Premiado</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="tarjeta"><p class="suave">Todavía no hay oradores con rondas puntuadas.</p></div>
+{% endif %}
+{% endblock %}

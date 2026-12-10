@@ -1,0 +1,35 @@
+{# Actuaciones de la ronda cerrada, con los ausentes (§4.2, §6). #}
+<section class="tarjeta" id="actuaciones">
+  <h2>Actuaciones de la ronda</h2>
+  <div class="tabla-envoltorio">
+    <table class="tabla">
+      <thead>
+        <tr><th>Equipo</th><th>Sala</th><th>Pos.</th><th class="num">Puesto</th><th class="num">Puntos</th><th>Oradores</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for a in actuaciones %}
+          <tr class="{{ 'inactiva' if a.ausente }}">
+            <td>{{ torneo.nombre(a.equipo) }}</td>
+            <td>{{ nombre_sala(ronda, a.sala) }}</td>
+            <td>{{ a.posicion or '' }}</td>
+            <td class="num">{{ a.puesto ~ '.º' if a.puesto else '—' }}</td>
+            <td class="num">{{ a.puntos }}</td>
+            <td>
+              {%- if a.iron -%}
+                {{ torneo.nombre(a.iron) }}: {{ a.discursos | join(' y ') }} (iron; cuenta {{ a.discursos | max }})
+                {%- for orador, puntos in a.oradores if orador != a.iron %} · {{ torneo.nombre(orador) }}: {{ puntos }} (ausente){% endfor -%}
+              {%- else -%}
+                {% for orador, puntos in a.oradores %}{{ torneo.nombre(orador) }}: {{ puntos }}{{ ' · ' if not loop.last }}{% endfor %}
+              {%- endif -%}
+            </td>
+            <td>
+              {% if a.equipo in ronda.ausentes.no_presentados %}<span class="etiqueta etiqueta-aviso">no se presentó</span>
+              {% elif a.ausente %}<span class="etiqueta etiqueta-aviso">ausente</span>{% endif %}
+              {% if a.iron %}<span class="etiqueta">iron</span>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

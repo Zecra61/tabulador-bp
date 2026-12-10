@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import mensajes %}
+{% block cuerpo %}
+<header class="cabecera">
+  <div>
+    <div class="organizador">Torneos de debate</div>
+    <a class="nombre-torneo" href="{{ url_for('inicio.portada') }}">Tabulador BP</a>
+  </div>
+  {% block boton_cerrar %}
+  <form method="post" action="{{ url_for('general.cerrar') }}" data-confirmar="¿Cerrar el tabulador? Todo está guardado.">
+    <button type="submit" class="boton-cabecera">Cerrar el tabulador</button>
+  </form>
+  {% endblock %}
+</header>
+<main class="pagina">
+  {{ mensajes() }}
+  {% block contenido %}{% endblock %}
+</main>
+{% endblock %}

@@ -1,0 +1,187 @@
+{% extends "base_torneo.html" %}
+{% from "_macros.html" import boton_post, renombrar, vista_previa %}
+{% set seccion = 'participantes' %}
+{% block titulo %}Participantes · {{ torneo.datos.nombre }}{% endblock %}
+{% block contenido %}
+<div class="titulo-pagina"><h1>Participantes</h1></div>
+
+{% if vista is defined %}
+  <section class="tarjeta" id="vista-previa">
+    <h2>Vista previa de lo pegado</h2>
+    {{ vista_previa(vista, tipo) }}
+    <div class="acciones">
+      <form method="post" action="{{ url_for('participantes.pegar', tid=tid) }}" class="en-linea">
+        <input type="hidden" name="tipo" value="{{ tipo }}">
+        <textarea name="texto" hidden>{{ pegado }}</textarea>
+        <button type="submit" name="accion" value="importar" class="boton-principal" {% if not vista.filas %}disabled{% endif %}>Importar {{ vista.filas | length }} {{ tipo }}</button>
+      </form>
+      <a class="boton" href="{{ url_for('participantes.ver', tid=tid) }}">Cancelar</a>
+    </div>
+  </section>
+{% endif %}
+
+{# ── Equipos reales: activos en la tabla; retirados que ya jugaron, aparte y plegados (§3.2) ── #}
+{% set activos = torneo.equipos_reales() %}
+{% set retirados = torneo.equipos_reales(solo_activos=false) | rejectattr('activo') | list %}
+{% macro tabla_equipos(lista) %}
+  <div class="tabla-envoltorio">
+    <table class="tabla">
+      <thead><tr><th>Equipo</th><th>Oradores</th><th>Sustituidos</th><th class="num">Sorteo</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for e in lista %}
+          {% set sustituidos = torneo.oradores_de(e.id) | rejectattr('id', 'in', e.oradores) | list %}
+          <tr class="{{ 'inactiva' if not e.activo }}">
+            <td>
+              <strong>{{ e.nombre }}</strong>
+              <details class="editar"><summary>Corregir</summary>{{ renombrar(tid, e.id, e.nombre) }}</details>
+            </td>
+            <td>
+              {% for oid in e.oradores %}
+                <div>{{ torneo.nombre(oid) }}
+                  <details class="editar"><summary>Editar</summary>
+                    {{ renombrar(tid, oid, torneo.nombre(oid)) }}
+                    <form method="post" action="{{ url_for('participantes.sustituir', tid=tid, oid=oid) }}" class="en-linea">
+                      <input type="text" name="nombre" placeholder="Nombre del sustituto" aria-label="Nombre del sustituto" required>
+                      <button type="submit" class="boton-mini">Sustituir orador</button>
+                    </form>
+                  </details>
+                </div>
+              {% endfor %}
+            </td>
+            <td>
+              {% for o in sustituidos %}
+                <div class="suave">{{ o.nombre }}
+                  <details class="editar"><summary>Corregir</summary>{{ renombrar(tid, o.id, o.nombre) }}</details>
+                </div>
+              {% else %}<span class="suave">—</span>{% endfor %}
+            </td>
+            <td class="num">{{ e.sorteo if e.sorteo is not none else '—' }}</td>
+            <td>{% if e.activo %}<span class="etiqueta etiqueta-ok">Activo</span>{% else %}<span class="etiqueta">Retirado</span>{% endif %}</td>
+            <td>
+              {% if e.activo %}
+                {{ boton_post(url_for('participantes.retirar_equipo', tid=tid, eid=e.id), 'Retirar', 'boton-mini boton-peligro', '¿Retirar ' ~ e.nombre ~ '? Si aún no ha jugado (no está en ningún draw aprobado) se borra del todo y, si estaba en un borrador, ese borrador se descarta. Si ya jugó, queda como retirado y conserva sus resultados.') }}
+              {% else %}
+                {{ boton_post(url_for('participantes.reactivar_equipo', tid=tid, eid=e.id), 'Reactivar', 'boton-mini') }}
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+<section class="tarjeta">
+  <h2>Equipos ({{ activos | length }} activos)</h2>
+  {% if activos %}
+    {{ tabla_equipos(activos) }}
+  {% else %}
+    <p class="suave">Aún no hay equipos. Añádelos uno a uno o pega una tabla desde Excel.</p>
+  {% endif %}
+  {% if retirados %}
+    <details class="retirados">
+      <summary>Retirados que ya jugaron ({{ retirados | length }})</summary>
+      <p class="suave pequeno">Conservan sus resultados pasados; no juegan más rondas ni aparecen en las clasificaciones.</p>
+      {{ tabla_equipos(retirados) }}
+    </details>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('participantes.anadir_equipo', tid=tid) }}">
+    <div class="campos-fila">
+      <div class="campo"><label for="eq-nombre">Equipo</label><input type="text" id="eq-nombre" name="nombre" required></div>
+      <div class="campo"><label for="eq-o1">Orador 1</label><input type="text" id="eq-o1" name="orador_1" required></div>
+      <div class="campo"><label for="eq-o2">Orador 2</label><input type="text" id="eq-o2" name="orador_2" required></div>
+      <button type="submit">Añadir equipo</button>
+    </div>
+  </form>
+</section>
+
+{# ── Swings ── #}
+{% set swings = torneo.equipos | selectattr('swing') | list %}
+{% if swings %}
+<section class="tarjeta">
+  <h2>Swings</h2>
+  <p class="suave pequeno">Equipos de relleno. Nunca aparecen en clasificaciones ni premios.</p>
+  <table class="tabla">
+    <thead><tr><th>Swing</th><th>Oradores</th></tr></thead>
+    <tbody>
+      {% for e in swings %}
+        <tr>
+          <td><span class="swing">{{ e.nombre }}</span><details class="editar"><summary>Corregir</summary>{{ renombrar(tid, e.id, e.nombre) }}</details></td>
+          <td>{% for oid in e.oradores %}<div>{{ torneo.nombre(oid) }}<details class="editar"><summary>Corregir</summary>{{ renombrar(tid, oid, torneo.nombre(oid)) }}</details></div>{% endfor %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{# ── Jueces: activos en la tabla; retirados que ya juzgaron, aparte y plegados (§3.2) ── #}
+{% set jueces_activos = torneo.jueces | selectattr('activo') | list %}
+{% set jueces_retirados = torneo.jueces | rejectattr('activo') | list %}
+{% macro tabla_jueces(lista) %}
+  <div class="tabla-envoltorio">
+    <table class="tabla">
+      <thead><tr><th>Juez</th><th>Nota inicial</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for j in lista %}
+          <tr class="{{ 'inactiva' if not j.activo }}">
+            <td><strong>{{ j.nombre }}</strong><details class="editar"><summary>Corregir</summary>{{ renombrar(tid, j.id, j.nombre) }}</details></td>
+            <td>
+              <form method="post" action="{{ url_for('participantes.nota_inicial', tid=tid, jid=j.id) }}" class="en-linea">
+                <input type="text" name="nota_inicial" inputmode="decimal" class="numero-corto" value="{{ j.nota_inicial | nota if j.nota_inicial is not none else '' }}" aria-label="Nota inicial de {{ j.nombre }}" placeholder="sin nota">
+                <button type="submit" class="boton-mini">Guardar</button>
+              </form>
+            </td>
+            <td>{% if j.activo %}<span class="etiqueta etiqueta-ok">Activo</span>{% else %}<span class="etiqueta">Retirado</span>{% endif %}</td>
+            <td>
+              {% if j.activo %}
+                {{ boton_post(url_for('participantes.retirar_juez', tid=tid, jid=j.id), 'Retirar', 'boton-mini boton-peligro', '¿Retirar a ' ~ j.nombre ~ '? Si aún no ha juzgado ni tiene valoraciones se borra del todo (y sale de los borradores). Si ya juzgó, queda como retirado.') }}
+              {% else %}
+                {{ boton_post(url_for('participantes.reactivar_juez', tid=tid, jid=j.id), 'Reactivar', 'boton-mini') }}
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+<section class="tarjeta" id="jueces">
+  <h2>Jueces ({{ jueces_activos | length }} activos)</h2>
+  {% if jueces_activos %}
+    {{ tabla_jueces(jueces_activos) }}
+  {% else %}
+    <p class="suave">Aún no hay jueces.</p>
+  {% endif %}
+  {% if jueces_retirados %}
+    <details class="retirados">
+      <summary>Retirados que ya juzgaron ({{ jueces_retirados | length }})</summary>
+      {{ tabla_jueces(jueces_retirados) }}
+    </details>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('participantes.anadir_juez', tid=tid) }}">
+    <div class="campos-fila">
+      <div class="campo"><label for="j-nombre">Juez</label><input type="text" id="j-nombre" name="nombre" required></div>
+      <div class="campo"><label for="j-nota">Nota inicial (opcional, 0–10)</label><input type="text" id="j-nota" name="nota_inicial" inputmode="decimal" class="numero-corto"></div>
+      <button type="submit">Añadir juez</button>
+    </div>
+  </form>
+</section>
+
+{# ── Pegar desde Excel ── #}
+<section class="tarjeta">
+  <h2>Pegar desde Excel</h2>
+  <p class="suave pequeno">Copia las celdas en Excel y pégalas aquí. Equipos: <span class="mono">equipo · orador 1 · orador 2</span>. Jueces: <span class="mono">juez · nota inicial</span>. Con o sin cabecera.</p>
+  <form method="post" action="{{ url_for('participantes.pegar', tid=tid) }}">
+    <div class="acciones" style="margin-bottom: 0.5rem">
+      <label class="casilla"><input type="radio" name="tipo" value="equipos" {% if tipo | default('equipos') == 'equipos' %}checked{% endif %}> Equipos</label>
+      <label class="casilla"><input type="radio" name="tipo" value="jueces" {% if tipo | default('') == 'jueces' %}checked{% endif %}> Jueces</label>
+    </div>
+    <textarea name="texto" rows="6" aria-label="Tabla pegada">{{ pegado | default('') }}</textarea>
+    <div class="acciones" style="margin-top: 0.5rem">
+      <button type="submit" name="accion" value="previsualizar">Ver vista previa</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base_torneo.html" %}
+{% from "_macros.html" import boton_post, recuadro %}
+{% set seccion = 'ronda-' ~ ronda.clave %}
+{% block titulo %}{{ ronda.etiqueta }} · {{ torneo.datos.nombre }}{% endblock %}
+{% block contenido %}
+<div class="titulo-pagina">
+  <div>
+    <h1>{{ ronda.etiqueta }} <span class="estado estado-{{ ronda.estado.value }}">{{ ronda.estado | estado }}</span></h1>
+    {% if horario %}<span class="suave">Horario: {{ horario }}</span>{% endif %}
+  </div>
+  <div class="acciones">
+    {# Generar y Regenerar envían el formulario de ausencias: así se aplican
+       también las casillas marcadas y aún no guardadas (§3.3). #}
+    {% if ronda.estado.value == 'sin_draw' %}
+      <button type="submit" form="form-ausencias" formaction="{{ url_for('ronda.generar', tid=tid, clave=ronda.clave) }}" class="boton-principal">Generar draw</button>
+    {% elif borrador %}
+      <button type="submit" form="form-ausencias" formaction="{{ url_for('ronda.generar', tid=tid, clave=ronda.clave) }}" data-confirmar="¿Regenerar el draw? Se perderán los cambios manuales.">Regenerar</button>
+      {{ boton_post(url_for('ronda.aprobar', tid=tid, clave=ronda.clave), 'Aprobar', 'boton-principal') }}
+    {% else %}
+      <a class="boton boton-principal" href="{{ url_for('ronda.proyectar', tid=tid, clave=ronda.clave) }}" target="_blank" rel="noopener">Proyectar</a>
+      {% if tiene_resultados %}
+        {{ boton_post(url_for('ronda.desbloquear', tid=tid, clave=ronda.clave), 'Borrar los resultados de esta ronda y desbloquear', 'boton-peligro',
+                      '¿Borrar TODOS los resultados de ' ~ ronda.etiqueta ~ ' y volver a borrador? Antes se guarda una copia.',
+                      {'borrar_resultados': '1'}) }}
+      {% else %}
+        {{ boton_post(url_for('ronda.desbloquear', tid=tid, clave=ronda.clave), 'Desbloquear', '', '¿Devolver el draw de ' ~ ronda.etiqueta ~ ' a borrador?') }}
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{% if posteriores %}
+  <div class="mensaje mensaje-aviso">
+    <strong>Rondas posteriores con draw (§6.5):</strong>
+    <ul>
+      {% for p in posteriores %}
+        <li>{{ p.texto }}
+          <a href="{{ url_for('ronda.ver', tid=tid, clave=p.clave) }}">{% if p.borrador %}Ir a {{ p.etiqueta }} y regenerarlo{% else %}Ir a {{ p.etiqueta }}{% endif %}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+{{ recuadro('error', 'No se puede aprobar todavía:', bloqueos) }}
+{{ recuadro('aviso', 'Avisos del draw:', avisos) }}
+
+{% if ronda.estado.value in ('sin_draw', 'borrador') %}
+  {% include "_ronda_ausencias.html" %}
+{% elif ronda.ausentes.equipos or ronda.ausentes.jueces %}
+  <p class="suave">
+    {% if ronda.ausentes.equipos %}Equipos ausentes: {% for e in ronda.ausentes.equipos %}{{ torneo.nombre(e) }}{% if e in ronda.ausentes.no_presentados %} (no se presentó; lo sustituye {{ torneo.nombre(ronda.ausentes.no_presentados[e]) }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}.{% endif %}
+    {% if ronda.ausentes.jueces %}Jueces no disponibles: {% for j in ronda.ausentes.jueces %}{{ torneo.nombre(j) }}{{ ', ' if not loop.last }}{% endfor %}.{% endif %}
+  </p>
+{% endif %}
+
+{% if ronda.salas %}
+  {% include "_ronda_draw.html" %}
+{% endif %}
+
+{% if con_resultados %}
+  {% include "_ronda_resultados.html" %}
+{% endif %}
+
+{% if actuaciones %}
+  {% include "_ronda_actuaciones.html" %}
+{% endif %}
+
+{% include "_ronda_motivos.html" %}
+{% endblock %}

@@ -1,0 +1,126 @@
+{# Resultados sala a sala (§6.1–§6.4). Los datos se envían como texto y los valida el dominio.
+   Iron (§6.1): casilla «ausente» por orador; app.js abre el 2.º discurso del compañero.
+   No presentado (§4.11): formulario aparte en cada sala de una clasificatoria aprobada. #}
+{% from "_macros.html" import boton_post, recuadro %}
+{% set ausencia = torneo.config.puntos_ausencia %}
+{% set no_presentados = ronda.ausentes.no_presentados %}
+<section id="resultados">
+  <h2>Resultados</h2>
+  {% if not ronda.es_clasificatoria %}
+    <p class="mensaje mensaje-info">En la {{ ronda.etiqueta }} solo es obligatorio el ganador (1.º). El resto de puestos y los puntos son opcionales y no cuentan para ninguna clasificación.</p>
+  {% endif %}
+
+  {% for sala in ronda.salas %}
+    {% set v = valores[sala.id] %}
+    {% set validacion = validaciones.get(sala.id) %}
+    {% set se_puede_sustituir = ronda.es_clasificatoria and ronda.estado.value == 'aprobada' and not sala.resultado %}
+    <section class="tarjeta" id="r-{{ sala.id }}">
+      <div class="titulo-pagina" style="margin-bottom: 0.5rem">
+        <h3 style="margin: 0">{{ sala.nombre }}</h3>
+        {% if completas.get(sala.id) %}
+          <span class="etiqueta etiqueta-ok">Completa</span>
+        {% else %}
+          <span class="etiqueta etiqueta-aviso">Pendiente</span>
+        {% endif %}
+      </div>
+      {% for equipo_np, swing_np in no_presentados.items() if swing_np in sala.equipos() %}
+        <div class="mensaje mensaje-info">
+          {{ torneo.nombre(equipo_np) }} no se presentó: en su sitio juega <strong>{{ torneo.nombre(swing_np) }}</strong>. {{ torneo.nombre(equipo_np) }} cuenta como ausente (0 puntos y {{ ausencia }} por orador).
+          {% if se_puede_sustituir %}
+            {{ boton_post(url_for('ronda.deshacer_no_presentado', tid=tid, clave=ronda.clave), 'Deshacer', 'boton-mini', '¿Deshacer? ' ~ torneo.nombre(equipo_np) ~ ' vuelve a su sitio en ' ~ sala.nombre ~ ' y deja de estar ausente.', {'equipo': equipo_np}) }}
+          {% endif %}
+        </div>
+      {% endfor %}
+      {% if validacion %}
+        {{ recuadro('error', 'No se ha guardado. Corrige esto:', validacion.errores) }}
+        {% if not validacion.errores %}
+          {{ recuadro('aviso', 'Revisa estos avisos antes de guardar:', validacion.avisos) }}
+        {% endif %}
+      {% endif %}
+      {% if sala.resultado and not validacion %}
+        {% for aviso in sala.resultado.avisos %}
+          <p class="suave pequeno">Guardado con aviso: {{ aviso }}</p>
+        {% endfor %}
+      {% endif %}
+
+      {# data-avisar-cambios: aviso si se envía otra sala o se sale con cambios sin guardar.
+         Con validación, lo escrito aún no está guardado: el formulario empieza «cambiado». #}
+      <form method="post" action="{{ url_for('ronda.resultados', tid=tid, clave=ronda.clave, sala_id=sala.id) }}" data-avisar-cambios="{{ 'pendiente' if validacion else '' }}">
+        <div class="tabla-envoltorio">
+          <table class="tabla resultados">
+            <thead>
+              <tr><th>Pos.</th><th>Equipo</th><th>Puesto</th><th>Orador</th><th>Puntos</th><th>Orador</th><th>Puntos</th></tr>
+            </thead>
+            <tbody>
+              {% for p in posiciones %}
+                {% set eid = sala.posiciones.get(p) %}
+                {% if eid %}
+                  {% set equipo = torneo.equipo(eid) %}
+                  {% set marcas = v.ausentes.get(eid, [false, false]) %}
+                  {% set segundos = v.segundos.get(eid, ['', '']) %}
+                  {% set grupo = sala.id ~ '-' ~ eid %}
+                  <tr>
+                    <td>{{ p }}</td>
+                    <td><span class="{{ 'swing' if equipo.swing }}">{{ equipo.nombre }}</span></td>
+                    <td>
+                      <select name="puesto_{{ eid }}" aria-label="Puesto de {{ equipo.nombre }}">
+                        <option value="">—</option>
+                        {% for n in range(1, 5) %}
+                          <option value="{{ n }}" {% if v.puestos.get(eid) == n | string %}selected{% endif %}>{{ n }}.º</option>
+                        {% endfor %}
+                      </select>
+                    </td>
+                    {% for i in (1, 2) %}
+                      {% set par = v.oradores[eid][i - 1] %}
+                      {% set marcado = marcas[i - 1] %}
+                      {% set companero_ausente = marcas[2 - i] %}
+                      <td>
+                        <select name="orador_{{ eid }}_{{ i }}" aria-label="Orador {{ i }} de {{ equipo.nombre }}" data-orador-de="{{ grupo }}" data-orden="{{ i }}">
+                          <option value="">—</option>
+                          {% for o in torneo.oradores_de(eid) %}
+                            <option value="{{ o.id }}" {% if par[0] == o.id %}selected{% endif %} {% if not o.activo %}data-sustituido="1"{% endif %}>{{ o.nombre }}{{ ' (sustituido)' if not o.activo }}</option>
+                          {% endfor %}
+                        </select>
+                      </td>
+                      <td class="celda-puntos">
+                        <input type="text" name="puntos_{{ eid }}_{{ i }}" id="puntos-{{ grupo }}-{{ i }}" value="{{ ausencia if marcado else par[1] }}" inputmode="numeric" class="puntos-input" data-puntos-ausencia="{{ ausencia }}" aria-label="Puntos del orador {{ i }} de {{ equipo.nombre }}" {% if marcado %}readonly{% endif %}>
+                        <label class="casilla-mini" title="Marca si este orador no vino: recibe {{ ausencia }} y su compañero hace los dos discursos (iron)">
+                          <input type="checkbox" name="ausente_{{ eid }}_{{ i }}" value="1" id="ausente-{{ grupo }}-{{ i }}" data-ausente="{{ grupo }}" data-fila="{{ i }}" {% if marcado %}checked{% endif %}> ausente
+                        </label>
+                        <div class="segundo-discurso" id="segundo-{{ grupo }}-{{ i }}" {% if marcado or not companero_ausente %}hidden{% endif %}>
+                          <label>2.º discurso <input type="text" name="segundo_{{ eid }}_{{ i }}" value="{{ segundos[i - 1] }}" inputmode="numeric" class="puntos-input" aria-label="Puntos del 2.º discurso del orador {{ i }} de {{ equipo.nombre }}"></label>
+                        </div>
+                      </td>
+                    {% endfor %}
+                  </tr>
+                {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="suave pequeno">Al elegir quién habló primero, el otro desplegable pasa a su compañero. Si un orador no vino, marca «ausente»: recibe {{ ausencia }} y a su compañero se le abre la casilla del 2.º discurso (iron). En el ranking de oradores cuenta su mejor discurso.</p>
+        <div class="acciones">
+          <button type="submit" class="boton-principal">{% if ronda.es_clasificatoria %}Guardar {{ sala.nombre }}{% else %}Guardar resultado de la {{ ronda.etiqueta }}{% endif %}</button>
+          {% if validacion and validacion.avisos and not validacion.errores %}
+            <button type="submit" name="aceptar_avisos" value="1" class="boton-aviso">Guardar igualmente</button>
+          {% endif %}
+        </div>
+      </form>
+
+      {% if se_puede_sustituir %}
+        {% set ns = namespace(reales=[]) %}
+        {% for eid in sala.equipos() if not torneo.equipo(eid).swing %}{% set ns.reales = ns.reales + [eid] %}{% endfor %}
+        {% set reales = ns.reales %}
+        {% if reales %}
+          <form method="post" action="{{ url_for('ronda.no_presentado', tid=tid, clave=ronda.clave) }}" class="no-presentado en-linea" data-confirmar="El equipo elegido contará como ausente (0 puntos y {{ ausencia }} por orador) y un swing ocupará su sitio en {{ sala.nombre }}. ¿Seguir?">
+            <label for="np-{{ sala.id }}" class="suave pequeno">¿Un equipo no se presentó?</label>
+            <select name="equipo" id="np-{{ sala.id }}">
+              {% for eid in reales %}<option value="{{ eid }}">{{ torneo.nombre(eid) }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="boton-mini">No se presentó</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </section>
+  {% endfor %}
+</section>

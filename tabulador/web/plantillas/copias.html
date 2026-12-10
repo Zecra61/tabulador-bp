@@ -1,0 +1,30 @@
+{% extends "base_torneo.html" %}
+{% from "_macros.html" import boton_post %}
+{% set seccion = 'copias' %}
+{% block titulo %}Copias · {{ torneo.datos.nombre }}{% endblock %}
+{% block contenido %}
+<div class="titulo-pagina"><h1>Copias</h1></div>
+<p class="suave">Tras cada acción se guarda una copia. Restaurar vuelve a ese momento; antes se guarda una copia del estado actual, así que siempre se puede deshacer.</p>
+
+{% if copias %}
+  <div class="tabla-envoltorio">
+    <table class="tabla">
+      <thead><tr><th>Fecha</th><th>Hora</th><th>Descripción</th><th></th></tr></thead>
+      <tbody>
+        {% for c in copias %}
+          <tr>
+            <td>{{ c.momento.strftime('%d/%m/%Y') }}</td>
+            <td>{{ c.momento.strftime('%H:%M:%S') }}</td>
+            <td>{{ c.descripcion }}</td>
+            <td>{{ boton_post(url_for('torneo.restaurar', tid=tid), 'Restaurar', 'boton-mini',
+                              '¿Volver al estado de «' ~ c.descripcion ~ '»? Antes se guarda una copia del estado actual.',
+                              {'nombre': c.nombre}) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="tarjeta"><p class="suave">Aún no hay copias.</p></div>
+{% endif %}
+{% endblock %}

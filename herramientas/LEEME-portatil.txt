@@ -1,0 +1,26 @@
+TABULADOR BP - VERSIÓN PORTÁTIL
+==================================
+
+Esta carpeta funciona en cualquier ordenador con Windows 10 u 11, sin
+instalar nada y sin internet. Lleva su propio Python dentro.
+
+CÓMO USARLO
+1. Copia la carpeta entera (por ejemplo desde un USB) a donde quieras del
+   ordenador, por ejemplo al Escritorio o a Documentos. Mejor no usarla
+   directamente desde el USB: si se desconecta, se cortaría el guardado.
+2. Doble clic en "Tabulador.bat". Se abre en el navegador.
+3. (Opcional) Doble clic una vez en "crear-acceso-directo.bat" para tener
+   el acceso directo "Tabulador BP" en el escritorio.
+
+Cómo se usa el programa: MANUAL.md (se abre con el Bloc de notas).
+
+DÓNDE SE GUARDA TODO
+- torneos\     tus torneos (se crea solo al empezar el primero).
+- participantes\_plantilla\   modelo de los CSV de equipos y jueces.
+- registro\    el registro del programa, por si algo falla.
+
+Para llevar un torneo a otro ordenador, copia su carpeta de torneos\ dentro
+de la carpeta torneos\ del otro tabulador.
+
+Si Windows avisa al abrir "Tabulador.bat" ("Windows protegió su PC"), pulsa
+"Más información" y "Ejecutar de todas formas": es el programa del tabulador.

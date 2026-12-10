@@ -1,0 +1,56 @@
+<!doctype html>
+{# Proyección del draw (§9). Solo nombres: jamás datos internos del tabulador. #}
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ ronda.etiqueta }} · {{ torneo.datos.nombre }}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/proyeccion.css') }}">
+</head>
+<body data-salas="{{ ronda.salas | length }}">
+  <header class="proy-cabecera">
+    {% if hay_logo() %}<img src="{{ url_for('general.logo') }}" alt="">{% endif %}
+    <div class="proy-titulos">
+      <div class="proy-organizador">{{ torneo.datos.organizador }}</div>
+      <div class="proy-torneo">{{ torneo.datos.nombre }}</div>
+    </div>
+    <div class="proy-ronda">
+      <div class="etiqueta-ronda">{{ ronda.etiqueta }}</div>
+      {% if horario %}<div class="horario">{{ horario }}</div>{% endif %}
+    </div>
+  </header>
+
+  <table class="proy-tabla">
+    <thead>
+      <tr><th>Sala</th>{% for p in posiciones %}<th>{{ p }}</th>{% endfor %}<th>Jueces</th></tr>
+    </thead>
+    <tbody>
+      {% for sala in ronda.salas %}
+        <tr>
+          <td class="sala">{{ sala.nombre }}</td>
+          {% for p in posiciones %}
+            {% set eid = sala.posiciones.get(p) %}
+            <td>{% if eid %}{% set equipo = torneo.equipo(eid) %}<span class="{{ 'swing' if equipo.swing }}">{{ equipo.nombre }}</span>{% endif %}</td>
+          {% endfor %}
+          <td>
+            {% for jid in sala.jueces.todos() %}
+              {%- if jid == sala.jueces.presidente -%}
+                <span class="presidente">{{ torneo.nombre(jid) }} (C)</span>
+              {%- else -%}
+                <span class="panelista">{{ torneo.nombre(jid) }}</span>
+              {%- endif -%}
+              {{- ', ' if not loop.last -}}
+            {% endfor %}
+            {% if not sala.jueces.todos() %}<span class="sin-juez">—</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <button type="button" id="pantalla-completa" class="proy-boton">Pantalla completa</button>
+  <script src="{{ url_for('static', filename='js/proyeccion.js') }}"></script>
+</body>
+</html>

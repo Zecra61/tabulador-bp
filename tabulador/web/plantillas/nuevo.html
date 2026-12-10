@@ -1,0 +1,67 @@
+{% extends "base_simple.html" %}
+{% from "_macros.html" import campos_torneo, vista_previa %}
+{% block titulo %}Nuevo torneo{% endblock %}
+{% block contenido %}
+<div class="titulo-pagina">
+  <h1>Nuevo torneo</h1>
+  <a class="boton" href="{{ url_for('inicio.portada') }}">Volver</a>
+</div>
+
+<form method="post" action="{{ url_for('inicio.nuevo_enviar') }}">
+  <section class="tarjeta">
+    <h2>Datos del torneo</h2>
+    {{ campos_torneo(f, f.config) }}
+  </section>
+
+  <section class="tarjeta">
+    <h2>Participantes</h2>
+    <div class="acciones" style="margin-bottom: 0.8rem">
+      {% if conjuntos %}
+        <label class="casilla"><input type="radio" name="origen" value="conjunto" {% if origen == 'conjunto' %}checked{% endif %}> Un conjunto de la carpeta <span class="mono">participantes/</span></label>
+      {% endif %}
+      <label class="casilla"><input type="radio" name="origen" value="pegar" {% if origen != 'conjunto' or not conjuntos %}checked{% endif %}> Pegar desde Excel (o empezar vacío)</label>
+    </div>
+
+    {% if conjuntos %}
+      <div id="origen-conjunto" class="campo">
+        <label for="conjunto">Conjunto de participantes</label>
+        <select id="conjunto" name="conjunto">
+          {% for c in conjuntos %}<option value="{{ c }}" {% if c == f.conjunto %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+    {% endif %}
+
+    <div id="origen-pegar" class="columnas">
+      <div class="campo">
+        <label for="equipos_pegados">Equipos: <span class="mono">equipo · orador 1 · orador 2</span> (con o sin cabecera)</label>
+        <textarea id="equipos_pegados" name="equipos_pegados" rows="8">{{ f.equipos_pegados }}</textarea>
+      </div>
+      <div class="campo">
+        <label for="jueces_pegados">Jueces: <span class="mono">juez · nota inicial</span> (la nota es opcional)</label>
+        <textarea id="jueces_pegados" name="jueces_pegados" rows="8">{{ f.jueces_pegados }}</textarea>
+      </div>
+    </div>
+
+    <div class="acciones">
+      <button type="submit" name="accion" value="previsualizar">Revisar participantes</button>
+      {% if vista_equipos is defined %}
+        <button type="submit" name="accion" value="crear" class="boton-principal">Crear torneo</button>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if vista_equipos is defined %}
+    <section class="tarjeta">
+      <h2>Vista previa</h2>
+      <p class="suave">Revisa lo que se va a importar. Si todo está bien, pulsa <strong>Crear torneo</strong>.</p>
+      <div class="columnas">
+        <div><h3>Equipos</h3>{{ vista_previa(vista_equipos, 'equipos') }}</div>
+        <div><h3>Jueces</h3>{{ vista_previa(vista_jueces, 'jueces') }}</div>
+      </div>
+      <div class="acciones">
+        <button type="submit" name="accion" value="crear" class="boton-principal">Crear torneo</button>
+      </div>
+    </section>
+  {% endif %}
+</form>
+{% endblock %}

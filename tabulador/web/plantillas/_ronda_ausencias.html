@@ -1,0 +1,30 @@
+{# Disponibilidad de la ronda (§3.3): casillas de equipos y jueces. #}
+<details class="tarjeta" id="ausencias" {% if ronda.estado.value == 'sin_draw' %}open{% endif %}>
+  <summary>Ausencias
+    {% if ronda.ausentes.equipos or ronda.ausentes.jueces %}
+      <span class="etiqueta etiqueta-aviso">{{ ronda.ausentes.equipos | length }} equipos · {{ ronda.ausentes.jueces | length }} jueces</span>
+    {% endif %}
+  </summary>
+  <form method="post" action="{{ url_for('ronda.ausencias', tid=tid, clave=ronda.clave) }}" id="form-ausencias" data-avisar-cambios style="margin-top: 0.8rem">
+    {# Marca que estas casillas viajan con el envío (también con «Generar draw» y «Regenerar»). #}
+    <input type="hidden" name="con_ausencias" value="1">
+    <div class="columnas">
+      <fieldset>
+        <legend>Equipos ausentes</legend>
+        {% for e in torneo.equipos_reales() %}
+          <label class="casilla"><input type="checkbox" name="equipo" value="{{ e.id }}" {% if e.id in ronda.ausentes.equipos %}checked{% endif %}> {{ e.nombre }}</label>
+        {% else %}<span class="suave">No hay equipos.</span>{% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Jueces no disponibles</legend>
+        {% for j in torneo.jueces if j.activo %}
+          <label class="casilla"><input type="checkbox" name="juez" value="{{ j.id }}" {% if j.id in ronda.ausentes.jueces %}checked{% endif %}> {{ j.nombre }}</label>
+        {% else %}<span class="suave">No hay jueces.</span>{% endfor %}
+      </fieldset>
+    </div>
+    <button type="submit">Guardar ausencias</button>
+    {% if borrador %}
+      <span class="suave pequeno">Si cambias las ausencias con el draw en borrador: si son equipos, pulsa «Regenerar»; si son jueces, puedes regenerar o quitarlos y añadirlos a mano.</span>
+    {% endif %}
+  </form>
+</details>

@@ -1,0 +1,59 @@
+{% extends "base_simple.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<div class="titulo-pagina">
+  <h1>Torneos</h1>
+  <a class="boton boton-principal" href="{{ url_for('inicio.nuevo') }}">Nuevo torneo</a>
+</div>
+
+{% if not torneos %}
+  <div class="tarjeta">
+    <p>Todavía no hay ningún torneo. Pulsa <strong>Nuevo torneo</strong> para crear el primero.</p>
+  </div>
+{% else %}
+  {% set reciente = torneos[0] %}
+  <section class="tarjeta torneo-reciente">
+    <p class="suave pequeno" style="margin: 0">El más reciente</p>
+    <div class="titulo-pagina" style="margin: 0">
+      <div>
+        <h2 style="margin: 0.2rem 0">{{ reciente.nombre or reciente.id }}</h2>
+        {% if reciente.legible %}
+          <span class="suave">{{ reciente.fecha | fecha }} · modificado {{ reciente.modificado | fecha_hora }}</span>
+        {% else %}
+          <span class="etiqueta etiqueta-error">No se puede leer</span>
+        {% endif %}
+      </div>
+      {% if reciente.legible %}
+        <a class="boton boton-principal" href="{{ url_for('torneo.resumen', tid=reciente.id) }}">Continuar</a>
+      {% else %}
+        <a class="boton boton-aviso" href="{{ url_for('torneo.recuperar', tid=reciente.id) }}">Recuperar</a>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if torneos | length > 1 %}
+    <section class="tarjeta">
+      <h2>Otros torneos</h2>
+      <ul class="lista-torneos">
+        {% for t in torneos[1:] %}
+          <li>
+            <div>
+              <strong>{{ t.nombre or t.id }}</strong>
+              {% if t.legible %}
+                <span class="suave"> · {{ t.fecha | fecha }} · modificado {{ t.modificado | fecha_hora }}</span>
+              {% else %}
+                <span class="etiqueta etiqueta-error">No se puede leer</span>
+              {% endif %}
+            </div>
+            {% if t.legible %}
+              <a class="boton" href="{{ url_for('torneo.resumen', tid=t.id) }}">Abrir</a>
+            {% else %}
+              <a class="boton boton-aviso" href="{{ url_for('torneo.recuperar', tid=t.id) }}">Recuperar</a>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endif %}
+{% endblock %}

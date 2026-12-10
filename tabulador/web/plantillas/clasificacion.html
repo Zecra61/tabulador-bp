@@ -1,0 +1,38 @@
+{% extends "base_torneo.html" %}
+{% set seccion = 'clasificacion' %}
+{% block titulo %}Clasificación · {{ torneo.datos.nombre }}{% endblock %}
+{% block contenido %}
+<div class="titulo-pagina"><h1>Clasificación de equipos</h1></div>
+<p class="suave">Solo equipos reales y rondas clasificatorias cerradas. Orden: puntos → media de orador → fuerza de oponentes → sorteo.</p>
+<p class="suave pequeno">Media orador: media de los discursos del equipo ({{ torneo.config.orador_min }}–{{ torneo.config.orador_max }}). Fuerza oponentes: media de los puntos que tienen ahora los equipos reales con los que compartió sala; va de 0 a {{ torneo.config.puntos_por_puesto | max }} × rondas cerradas, y cuanto más alta, más fuertes fueron sus rivales. Un equipo con más de {{ torneo.config.max_iron }} rondas en iron no puede ir a la final.</p>
+
+{% if filas %}
+  <div class="tabla-envoltorio">
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th class="num">Puesto</th><th>Equipo</th><th class="num">Puntos</th><th class="num">Media orador</th>
+          <th class="num">Fuerza oponentes</th><th class="num">Sorteo</th><th class="num">Rondas</th><th class="num">Iron</th><th>Desempate (interno)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in filas %}
+          <tr class="{{ 'destacada' if f.equipo in finalistas }}">
+            <td class="num">{{ f.puesto }}</td>
+            <td>{{ torneo.nombre(f.equipo) }}{% if f.equipo in finalistas %} <span class="etiqueta etiqueta-ok">Finalista</span>{% endif %}{% if not f.elegible %} <span class="etiqueta etiqueta-aviso" title="Hizo iron en {{ f.irons }} rondas; el máximo es {{ torneo.config.max_iron }}">No puede ir a la final</span>{% endif %}</td>
+            <td class="num">{{ f.puntos }}</td>
+            <td class="num">{{ f.media_orador | numero }}</td>
+            <td class="num">{{ f.fuerza_oponentes | numero }}</td>
+            <td class="num">{{ f.sorteo }}</td>
+            <td class="num">{{ f.rondas }}</td>
+            <td class="num">{{ f.irons or '' }}</td>
+            <td class="suave pequeno">{{ f.desempate or '' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="tarjeta"><p class="suave">Todavía no hay equipos que clasificar.</p></div>
+{% endif %}
+{% endblock %}

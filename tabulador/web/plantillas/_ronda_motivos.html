@@ -1,0 +1,15 @@
+{# Motivos internos de la ronda (§4.9, U1): solo los del draw vigente; nunca se proyectan. #}
+{% if ronda.motivos %}
+<details class="tarjeta" id="motivos">
+  <summary>Motivos de la ronda <span class="suave pequeno">(internos, nunca se proyectan · {{ ronda.motivos | length }})</span></summary>
+  <ol class="lista-motivos">
+    {% for m in ronda.motivos %}
+      <li>
+        <span class="tipo">{{ m.tipo | tipo_motivo }}</span>
+        <span class="momento">{{ m.momento | fecha_hora }}</span> —
+        {{ m.texto }}
+      </li>
+    {% endfor %}
+  </ol>
+</details>
+{% endif %}

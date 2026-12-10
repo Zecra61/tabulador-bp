@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import mensajes %}
+{% block cuerpo %}
+<header class="cabecera">
+  <div>
+    <div class="organizador">{{ torneo.datos.organizador }}</div>
+    <a class="nombre-torneo" href="{{ url_for('torneo.resumen', tid=tid) }}">{{ torneo.datos.nombre }}</a>
+    <span class="suave pequeno" style="color: var(--marino-texto-suave)">· {{ torneo.datos.fecha | fecha }}</span>
+  </div>
+  <div class="acciones">
+    <a class="boton boton-cabecera" href="{{ url_for('inicio.portada') }}">Todos los torneos</a>
+    <form method="post" action="{{ url_for('general.cerrar') }}" data-confirmar="¿Cerrar el tabulador? Todo está guardado.">
+      <button type="submit" class="boton-cabecera">Cerrar el tabulador</button>
+    </form>
+  </div>
+</header>
+<nav class="menu" aria-label="Menú del torneo">
+  <a href="{{ url_for('torneo.resumen', tid=tid) }}" class="{{ 'activo' if seccion == 'resumen' }}">Resumen</a>
+  <a href="{{ url_for('participantes.ver', tid=tid) }}" class="{{ 'activo' if seccion == 'participantes' }}">Participantes</a>
+  {% for r in torneo.rondas %}
+    <a href="{{ url_for('ronda.ver', tid=tid, clave=r.clave) }}" class="{{ 'activo' if seccion == 'ronda-' ~ r.clave }}">{{ r.etiqueta }}<span class="estado-menu">{{ r.estado | estado }}</span></a>
+  {% endfor %}
+  <a href="{{ url_for('participantes.jueces', tid=tid) }}" class="{{ 'activo' if seccion == 'jueces' }}">Jueces</a>
+  <a href="{{ url_for('torneo.clasificacion', tid=tid) }}" class="{{ 'activo' if seccion == 'clasificacion' }}">Clasificación</a>
+  <a href="{{ url_for('torneo.oradores', tid=tid) }}" class="{{ 'activo' if seccion == 'oradores' }}">Oradores</a>
+  <a href="{{ url_for('torneo.copias', tid=tid) }}" class="{{ 'activo' if seccion == 'copias' }}">Copias</a>
+  <a href="{{ url_for('torneo.exportar', tid=tid) }}" class="{{ 'activo' if seccion == 'exportar' }}">Exportar</a>
+</nav>
+<div class="paso">
+  Siguiente paso: <strong>{{ paso.texto }}</strong>
+  · <a href="{{ url_paso(paso, tid) }}">Ir</a>
+</div>
+<main class="pagina">
+  {{ mensajes() }}
+  {% block contenido %}{% endblock %}
+</main>
+{% endblock %}

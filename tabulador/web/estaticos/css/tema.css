@@ -1,0 +1,61 @@
+/* Tema del Tabulador BP (arquitectura §9).
+   TODOS los colores y tipografías viven aquí: para cambiar la marca basta
+   con tocar este fichero. app.css y proyeccion.css solo usan estas variables. */
+
+:root {
+  /* Tipografía: fuentes del sistema, sin descargas (arquitectura §1). */
+  --fuente: "Segoe UI", system-ui, sans-serif;
+  --fuente-mono: Consolas, ui-monospace, monospace;
+  --tamano-base: 15px;
+
+  /* Marca */
+  --marino: #14284b;
+  --marino-claro: #24406f;
+  --marino-texto: #ffffff;
+  --marino-texto-suave: #c9d3e6;
+  --acento: #b8913a;
+
+  /* Superficies y texto */
+  --fondo: #f4f5f8;
+  --superficie: #ffffff;
+  --superficie-suave: #f0f2f6;
+  --texto: #1c2230;
+  --texto-suave: #5d6678;
+  --borde: #d8dce4;
+  --borde-fuerte: #b5bcc9;
+
+  /* Estados y mensajes */
+  --ok: #1d6e40;
+  --ok-fondo: #e5f3ea;
+  --error: #a8231b;
+  --error-fondo: #fbe9e7;
+  --aviso: #7a5200;
+  --aviso-fondo: #fff3d1;
+  --info: #24406f;
+  --info-fondo: #e8eef8;
+  --seleccion: #ffd54f;
+  --seleccion-borde: #b38600;
+
+  /* Estados de ronda */
+  --estado-sin-draw: #6b7385;
+  --estado-borrador: #9a6400;
+  --estado-aprobada: #24406f;
+  --estado-cerrada: #1d6e40;
+
+  /* Swings: discretos en la tabla (§9) */
+  --swing: #7d8597;
+
+  /* Proyección: tema claro de alto contraste (§9) */
+  --proy-fondo: #ffffff;
+  --proy-texto: #000000;
+  --proy-cabecera-fondo: #14284b;
+  --proy-cabecera-texto: #ffffff;
+  --proy-borde: #1c2230;
+  --proy-cebra: #eef1f6;
+  --proy-swing: #6b6b6b;
+  --proy-presidente: #14284b;
+
+  /* Formas */
+  --radio: 6px;
+  --sombra: 0 1px 3px rgba(20, 40, 75, 0.08);
+}
